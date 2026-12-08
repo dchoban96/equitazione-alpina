@@ -52,6 +52,9 @@ blocks:
       In struttura non c'è solo la scuola: ci si occupa anche dell'addestramento dei cavalli giovani e della rieducazione di quelli che ne hanno bisogno.
 
       Chi monta da anni può saltare questa parte e passare direttamente alle [passeggiate sulle Orobie](/equitazione/passeggiate-orobie/).
+    image: "@assets/foto/foto-passeggiate-sull-orobie.jpg"
+    look:
+      scroll: fisso
   - type: "faq"
     kicker: "Domande"
     heading: "Domande sulle lezioni"
