@@ -62,6 +62,8 @@ const labelValue = z.object({ label: z.string(), value: z.string() });
 const common = {
   altitude: opt(z.number().int().min(0).max(4810)),
   anchor: opt(z.string().regex(/^[a-z0-9-]+$/, 'anchor: lowercase letters, digits and dashes only')),
+  // switched off in the panel: kept in the file, not shown on the site
+  hidden: opt(z.boolean()),
   // How the section looks, chosen in the control panel ("Aspetto"). Every key
   // is optional: a missing key keeps the site's usual look for that block.
   look: opt(
@@ -327,6 +329,11 @@ const pages = defineCollection({
         title: z.string().max(60, 'seo.title: at most 60 characters'),
         description: z.string().max(155, 'seo.description: at most 155 characters'),
         image: ctx.image(),
+        // the phrases people search for: used only by the panel's checks
+        keywords: z.array(z.string()).optional(),
+        // towns the business serves (Chiuro, Tirano, Bormio...): written in the
+        // LocalBusiness data for Google on pages with localBusiness
+        areaServed: z.array(z.string()).optional(),
       }),
       localBusiness: z.boolean().default(false),
       headerOverlay: z.boolean().default(false),
