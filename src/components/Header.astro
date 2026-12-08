@@ -17,8 +17,11 @@ interface Props {
   phone: string;
   whatsapp?: string;
   ui: Record<string, string>;
+  /** The other languages of this page (empty: the page exists only in Italian). */
+  languages?: { lang: string; name: string; href: string; current: boolean }[];
 }
-const { name, menu, current, overlay, phone, whatsapp, ui } = Astro.props;
+const { name, menu, current, overlay, phone, whatsapp, ui, languages = [] } = Astro.props;
+const here = languages.find((l) => l.current);
 const isCurrent = (href: string) => (href === current ? 'page' : undefined);
 const inSection = (item: NavItem) => current.startsWith(item.href) && item.href !== url('/');
 ---
@@ -73,6 +76,28 @@ const inSection = (item: NavItem) => current.startsWith(item.href) && item.href 
       </ul>
     </nav>
 
+    {
+      here && (
+        <details class="lang-menu" data-lang-menu>
+          <summary aria-label={`${ui.languageLabel}: ${here.name}`}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z" />
+            </svg>
+            <span>{here.lang.toUpperCase()}</span>
+          </summary>
+          <ul class="lang-menu__list">
+            {languages.map((l) => (
+              <li>
+                <a href={l.href} hreflang={l.lang} lang={l.lang} aria-current={l.current ? 'true' : undefined}>
+                  {l.name}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )
+    }
     <a class="header-call" href={telHref(phone)} aria-label={`${ui.contactCall} ${phone}`}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M5 4h3.5l1.5 4-2 1.5a11 11 0 0 0 5.5 5.5l1.5-2 4 1.5V18a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z" />
@@ -166,6 +191,19 @@ const inSection = (item: NavItem) => current.startsWith(item.href) && item.href 
             </a>
           )}
         </div>
+        {
+          here && (
+            <ul class="nav-drawer__langs" aria-label={ui.languageLabel}>
+              {languages.map((l) => (
+                <li>
+                  <a href={l.href} hreflang={l.lang} lang={l.lang} title={l.name} aria-label={l.name} aria-current={l.current ? 'true' : undefined}>
+                    {l.lang.toUpperCase()}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )
+        }
       </nav>
     </details>
   </div>
@@ -230,6 +268,20 @@ const inSection = (item: NavItem) => current.startsWith(item.href) && item.href 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeAll();
   });
+
+  // language menu: closes on a click elsewhere and on Escape
+  const langMenu = document.querySelector<HTMLDetailsElement>('[data-lang-menu]');
+  if (langMenu) {
+    document.addEventListener('click', (e) => {
+      if (langMenu.open && !langMenu.contains(e.target as Node)) langMenu.open = false;
+    });
+    langMenu.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && langMenu.open) {
+        langMenu.open = false;
+        langMenu.querySelector('summary')?.focus();
+      }
+    });
+  }
 
   if (drawer) {
     drawer.addEventListener('toggle', () => {

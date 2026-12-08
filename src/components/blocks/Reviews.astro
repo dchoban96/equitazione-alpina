@@ -3,6 +3,7 @@
    structured data, because self-published review stars break Google's rules. */
 import { getCollection } from 'astro:content';
 import type { Block } from '../../lib/content';
+import { langOf, tr } from '../../lib/content';
 import Section from './Section.astro';
 import { txt } from '../../lib/text';
 
@@ -12,7 +13,9 @@ interface Props {
   ui: Record<string, string>;
 }
 const { block: b, id, ui } = Astro.props;
-const all = await getCollection('reviews');
+// the reviews stay as their authors wrote them; only their dates are translated
+const lang = langOf(Astro.url);
+const all = (await getCollection('reviews')).map((r) => ({ ...r, data: { ...r.data, date: tr(r.data.date, lang) } }));
 const reviews = b.ids ? b.ids.map((rid) => all.find((r) => r.id === rid)).filter((r) => r !== undefined) : all;
 if (b.ids && reviews.length !== b.ids.length) throw new Error(`reviews block: unknown review id in ${b.ids.join(', ')}`);
 ---

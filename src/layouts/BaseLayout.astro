@@ -23,9 +23,11 @@ import {
   navFrom,
   url,
   absolute,
+  langOf,
   IS_PREVIEW,
   type Crumb,
 } from '../lib/content';
+import { LANGS, LANG_NAME, OG_LOCALE, DEFAULT_LANG, localPath } from '../lib/i18n';
 import { breadcrumbJsonLd } from '../lib/jsonld';
 
 interface Props {
@@ -58,15 +60,17 @@ const {
   ogType = 'website',
 } = Astro.props;
 
+// `path` is the Italian address; the page itself may be in another language (/en/...).
+const lang = langOf(Astro.url);
 const [site, ui, themeCss, pages, themeColor] = await Promise.all([
-  getSite(),
-  getUi(),
+  getSite(lang),
+  getUi(lang),
   getThemeCss(),
-  getPages(),
+  getPages(lang),
   getToken('color-bg-top'),
 ]);
 
-const canonical = absolute(path, site.url);
+const canonical = absolute(localPath(path, lang), site.url);
 const og = await getImage({ src: image, width: 1200, height: 630, fit: 'cover', format: 'jpg' });
 const ogUrl = absolute(og.src, site.url);
 const robots = noindex || draft || IS_PREVIEW ? 'noindex, nofollow' : 'index, follow, max-image-preview:large';
@@ -75,12 +79,16 @@ const ridges = site.ridges;
 const menu = navFrom(pages, site.menu, 2);
 const footerLinks = navFrom(pages, site.footer, 0);
 const allJsonLd = [...jsonLd, ...(crumbs.length > 1 ? [breadcrumbJsonLd(crumbs, site.url)] : [])];
-// hreflang is written once a second language exists (site.languages).
-const alternates = site.languages.length > 1 ? site.languages.map((l) => ({ lang: l, href: canonical })) : [];
+// every language of this page (the demo pages exist only in Italian), and Italian as the default
+const translated = !path.startsWith('/demo/');
+const alternates = translated
+  ? [...LANGS.map((l) => ({ lang: l, href: absolute(localPath(path, l), site.url) })), { lang: 'x-default', href: absolute(path, site.url) }]
+  : [];
+const languages = translated ? LANGS.map((l) => ({ lang: l, name: LANG_NAME[l], href: url(localPath(path, l)), current: l === lang })) : [];
 ---
 
 <!doctype html>
-<html lang={site.languages[0]} class="no-js">
+<html lang={lang} class="no-js">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -107,7 +115,8 @@ const alternates = site.languages.length > 1 ? site.languages.map((l) => ({ lang
     <meta name="theme-color" content={themeColor} />
 
     <meta property="og:type" content={ogType} />
-    <meta property="og:locale" content="it_IT" />
+    <meta property="og:locale" content={OG_LOCALE[lang]} />
+    {languages.filter((l) => !l.current).map((l) => <meta property="og:locale:alternate" content={OG_LOCALE[l.lang]} />)}
     <meta property="og:site_name" content={site.name} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -134,6 +143,7 @@ const alternates = site.languages.length > 1 ? site.languages.map((l) => ({ lang
       phone={site.phone}
       whatsapp={site.whatsapp}
       ui={ui}
+      languages={languages}
     />
     <Breadcrumb crumbs={crumbs} label={ui.breadcrumbLabel} />
     <main id="main" tabindex="-1">

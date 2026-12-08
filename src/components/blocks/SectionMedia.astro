@@ -4,6 +4,7 @@
    clip plays over the photo (same loader as the hero's, see Hero.astro). */
 import { getEntry } from 'astro:content';
 import type { Media } from '../../lib/look';
+import { langOf, trEntry } from '../../lib/content';
 import Img from '../Img.astro';
 
 interface Props {
@@ -12,7 +13,7 @@ interface Props {
 const { media: m } = Astro.props;
 let photos: { file: ImageMetadata; alt?: string; focus?: string }[] = [];
 if (m.gallery) {
-  const g = await getEntry('galleries', m.gallery);
+  const g = trEntry(await getEntry('galleries', m.gallery), langOf(Astro.url));
   if (!g) throw new Error(`media: no gallery "${m.gallery}" in src/content/it/galleries/`);
   photos = g.data.photos.slice(0, m.count ?? 4);
 }

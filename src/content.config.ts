@@ -481,9 +481,17 @@ const redirects = defineCollection({
   }),
 });
 
+// The text of an article in another language: src/i18n/articles/<lang>/<name>.mdx
+// (title and summary come from the dictionary, see lib/i18n.ts).
+const articleText = defineCollection({
+  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/i18n/articles' }),
+  schema: z.object({}).passthrough(),
+});
+
 export const collections = {
   pages,
   articles,
+  articleText,
   curiosities,
   galleries,
   faq,

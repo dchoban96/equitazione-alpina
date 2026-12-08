@@ -3,6 +3,7 @@
    section. The pick is stable per page, so builds do not change by chance. */
 import { getCollection } from 'astro:content';
 import type { Block } from '../../lib/content';
+import { langOf, trEntry } from '../../lib/content';
 import Section from './Section.astro';
 import { txt } from '../../lib/text';
 
@@ -13,7 +14,7 @@ interface Props {
   ui: Record<string, string>;
 }
 const { block: b, pageSection, slug, ui } = Astro.props;
-const all = await getCollection('curiosities');
+const all = (await getCollection('curiosities')).map((c) => trEntry(c, langOf(Astro.url)));
 let item = b.id ? all.find((c) => c.id === b.id) : undefined;
 if (b.id && !item) throw new Error(`curiosity block: no curiosity "${b.id}" in src/content/it/curiosities.yaml`);
 if (!item) {

@@ -1,4 +1,5 @@
 import { getCollection, getEntry, type CollectionEntry } from 'astro:content';
+import { DEFAULT_LANG, langOfPath, translateWith, type Lang } from './i18n';
 
 export type Page = CollectionEntry<'pages'>;
 export type Block = Page['data']['blocks'][number];
@@ -12,17 +13,34 @@ export type Site = CollectionEntry<'site'>['data'];
 export const INCLUDE_DRAFTS = import.meta.env.MODE !== 'production';
 export const IS_PREVIEW = import.meta.env.MODE === 'preview';
 
+/* ---------- languages (see lib/i18n.ts) ---------- */
+
+const DICTS = import.meta.glob<Record<string, string>>('../i18n/*.json', { eager: true, import: 'default' });
+
+/** The language of the page being built, from its address. */
+export const langOf = (url: URL): Lang => langOfPath(url.pathname, import.meta.env.BASE_URL);
+
+/** A content value with its texts in `lang` (Italian: unchanged). */
+export function tr<T>(value: T, lang: Lang): T {
+  if (lang === DEFAULT_LANG) return value;
+  return translateWith(value, DICTS[`../i18n/${lang}.json`] ?? {});
+}
+
+/** A collection entry with its data in `lang`. */
+export const trEntry = <E extends { data: unknown } | undefined>(entry: E, lang: Lang): E =>
+  lang === DEFAULT_LANG || !entry ? entry : { ...entry, data: tr(entry.data, lang) };
+
 const need = <T>(value: T | undefined, what: string): T => {
   if (value === undefined) throw new Error(`Missing content: ${what}`);
   return value;
 };
 
-export async function getSite(): Promise<Site> {
-  return need(await getEntry('site', 'site'), 'src/content/settings/site.yaml').data;
+export async function getSite(lang: Lang = DEFAULT_LANG): Promise<Site> {
+  return tr(need(await getEntry('site', 'site'), 'src/content/settings/site.yaml').data, lang);
 }
 
-export async function getUi(): Promise<Record<string, string>> {
-  const ui = need(await getEntry('ui', 'ui'), 'src/content/it/ui.yaml').data;
+export async function getUi(lang: Lang = DEFAULT_LANG): Promise<Record<string, string>> {
+  const ui = tr(need(await getEntry('ui', 'ui'), 'src/content/it/ui.yaml').data, lang);
   // Missing keys throw at build time instead of printing "undefined".
   return new Proxy(ui, {
     get(target, key: string | symbol) {
@@ -49,12 +67,12 @@ export async function getToken(name: string): Promise<string> {
   throw new Error(`Missing theme token "${name}" in src/content/settings/theme.yaml`);
 }
 
-export async function getPages(): Promise<Page[]> {
-  return getCollection('pages', (p) => INCLUDE_DRAFTS || !p.data.draft);
+export async function getPages(lang: Lang = DEFAULT_LANG): Promise<Page[]> {
+  return (await getCollection('pages', (p) => INCLUDE_DRAFTS || !p.data.draft)).map((p) => trEntry(p, lang));
 }
 
-export async function getArticles() {
-  const all = await getCollection('articles', (a) => INCLUDE_DRAFTS || !a.data.draft);
+export async function getArticles(lang: Lang = DEFAULT_LANG) {
+  const all = (await getCollection('articles', (a) => INCLUDE_DRAFTS || !a.data.draft)).map((a) => trEntry(a, lang));
   return all.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 }
 

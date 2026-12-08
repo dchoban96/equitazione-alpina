@@ -2,7 +2,7 @@
 /* Static map image linking to directions. No embedded map, so no
    third-party cookies. */
 import type { Block } from '../../lib/content';
-import { getSite } from '../../lib/content';
+import { getSite, langOf } from '../../lib/content';
 import Section from './Section.astro';
 import Img from '../Img.astro';
 import { txt } from '../../lib/text';
@@ -13,7 +13,7 @@ interface Props {
   ui: Record<string, string>;
 }
 const { block: b, id, ui } = Astro.props;
-const site = await getSite();
+const site = await getSite(langOf(Astro.url));
 const destination =
   site.geo.lat !== null && site.geo.lng !== null
     ? `${site.geo.lat},${site.geo.lng}`

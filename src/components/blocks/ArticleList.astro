@@ -1,7 +1,8 @@
 ---
 /* Latest or related curiosity articles. */
 import type { Block } from '../../lib/content';
-import { getArticles, url } from '../../lib/content';
+import { getArticles, url, langOf } from '../../lib/content';
+import { DATE_LOCALE } from '../../lib/i18n';
 import Section from './Section.astro';
 import Img from '../Img.astro';
 import { txt } from '../../lib/text';
@@ -12,8 +13,8 @@ interface Props {
   ui: Record<string, string>;
 }
 const { block: b, id, ui } = Astro.props;
-const articles = (await getArticles()).filter((a) => !b.section || a.data.section === b.section).slice(0, b.count);
-const fmt = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+const articles = (await getArticles(langOf(Astro.url))).filter((a) => !b.section || a.data.section === b.section).slice(0, b.count);
+const fmt = new Intl.DateTimeFormat(DATE_LOCALE[langOf(Astro.url)], { day: 'numeric', month: 'long', year: 'numeric' });
 ---
 
 <Section {...b} headingId={id}>

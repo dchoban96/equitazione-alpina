@@ -4,6 +4,7 @@ import { getEntry } from 'astro:content';
 import { getImage } from 'astro:assets';
 import { execFileSync } from 'node:child_process';
 import { getArticles, getPages, getSite, pagePath, type Page } from '../lib/content';
+import { LANGS, localPath } from '../lib/i18n';
 import { shownBlocks } from '../lib/blocks';
 
 /* Published, indexable pages and articles only: no drafts, no noindex pages,
@@ -45,7 +46,7 @@ export const GET: APIRoute = async () => {
   const imageUrl = async (img: ImageMetadata) =>
     new URL((await getImage({ src: img, width: Math.min(1600, img.width), format: 'jpg' })).src, site.url).href;
 
-  const urls = await Promise.all([
+  const base = await Promise.all([
     ...pages
       .filter((p) => !p.data.draft && !p.data.noindex)
       .map(async (p) => ({
@@ -61,13 +62,22 @@ export const GET: APIRoute = async () => {
         images: [await imageUrl(a.data.cover)],
       })),
   ]);
+  // every address in every language, each listing its versions in the others
+  const urls = base.flatMap((u) => {
+    const translated = !u.loc.startsWith('/demo/');
+    const langs = translated ? LANGS : LANGS.slice(0, 1);
+    const alts = translated ? LANGS.map((l) => ({ lang: l, href: new URL(localPath(u.loc, l), site.url).href })) : [];
+    return langs.map((l) => ({ ...u, loc: localPath(u.loc, l), alts }));
+  });
 
   const body = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${urls
   .map(
     (u) =>
-      `  <url><loc>${esc(new URL(u.loc, site.url).href)}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ''}${u.images
+      `  <url><loc>${esc(new URL(u.loc, site.url).href)}</loc>${u.alts
+        .map((a) => `<xhtml:link rel="alternate" hreflang="${a.lang}" href="${esc(a.href)}"/>`)
+        .join('')}${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ''}${u.images
         .map((i) => `<image:image><image:loc>${esc(i)}</image:loc></image:image>`)
         .join('')}</url>`,
   )

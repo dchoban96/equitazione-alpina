@@ -55,14 +55,14 @@ export function localBusinessJsonLd(site: Site, imageUrl: string, areaServed: st
 }
 
 /** The site as a whole (home page): name, address, language. */
-export function websiteJsonLd(site: Site) {
+export function websiteJsonLd(site: Site, lang: string = site.languages[0]) {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     '@id': `${site.url}/#website`,
     name: site.name,
     url: `${site.url}/`,
-    inLanguage: site.languages[0],
+    inLanguage: lang,
     publisher: { '@id': `${site.url}/#business` },
   };
 }

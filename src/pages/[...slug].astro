@@ -6,7 +6,8 @@ import type { GetStaticPaths } from 'astro';
 import { getEntry } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import BlockRenderer from '../components/blocks/BlockRenderer.astro';
-import { getPages, getSite, getUi, breadcrumbs, pagePath, url, type Page } from '../lib/content';
+import { getPages, getSite, getUi, breadcrumbs, pagePath, url, langOf, trEntry, type Page } from '../lib/content';
+import { LANGS, DEFAULT_LANG } from '../lib/i18n';
 import { pageJsonLd, altimeterFor } from '../lib/blocks';
 import { preloadFor } from '../lib/images';
 
@@ -15,10 +16,16 @@ export const getStaticPaths = (async () => {
   const redirects = (await getEntry('redirects', 'redirects'))?.data.redirects ?? [];
   const slugs = new Set(pages.map((p) => p.data.slug));
 
-  const pagePaths = pages.map((page) => ({
-    params: { slug: page.data.slug || undefined },
-    props: { kind: 'page' as const, page },
-  }));
+  // Italian at the root, every other language under /en/, /de/... with the same
+  // addresses and its texts from src/i18n/ (the demo pages stay in Italian only).
+  const pagePaths = LANGS.flatMap((lang) =>
+    pages
+      .filter((page) => lang === DEFAULT_LANG || page.data.section !== 'demo')
+      .map((page) => ({
+        params: { slug: [lang === DEFAULT_LANG ? '' : lang, page.data.slug].filter(Boolean).join('/') || undefined },
+        props: { kind: 'page' as const, page: trEntry(page, lang) },
+      })),
+  );
   const redirectPaths = redirects
     .filter((r) => !r.from.includes('*'))
     .map((r) => {
@@ -31,7 +38,8 @@ export const getStaticPaths = (async () => {
 
 type Props = { kind: 'page'; page: Page } | { kind: 'redirect'; to: string };
 const props = Astro.props as Props;
-const [site, ui] = await Promise.all([getSite(), getUi()]);
+const lang = langOf(Astro.url);
+const [site, ui] = await Promise.all([getSite(lang), getUi(lang)]);
 
 let view: null | {
   page: Page;
@@ -43,12 +51,12 @@ let view: null | {
 
 if (props.kind === 'page') {
   const { page } = props;
-  const pages = await getPages();
+  const pages = await getPages(lang);
   const hero = page.data.blocks[0];
   view = {
     page,
     crumbs: breadcrumbs(pages, page.data.slug, ui.home),
-    jsonLd: await pageJsonLd(page, site),
+    jsonLd: await pageJsonLd(page, site, lang),
     altimeter: altimeterFor(page),
     preload:
       hero.type === 'hero' && hero.image

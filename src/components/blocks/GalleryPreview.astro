@@ -2,7 +2,7 @@
 /* 4 to 6 photos of a gallery, linking to the gallery page. */
 import { getEntry } from 'astro:content';
 import type { Block } from '../../lib/content';
-import { url } from '../../lib/content';
+import { url, langOf, trEntry } from '../../lib/content';
 import Section from './Section.astro';
 import Img from '../Img.astro';
 import { txt } from '../../lib/text';
@@ -13,7 +13,7 @@ interface Props {
   ui: Record<string, string>;
 }
 const { block: b, id, ui } = Astro.props;
-const gallery = await getEntry('galleries', b.gallery);
+const gallery = trEntry(await getEntry('galleries', b.gallery), langOf(Astro.url));
 if (!gallery) throw new Error(`gallery-preview: no gallery "${b.gallery}" in src/content/it/galleries/`);
 const photos = gallery.data.photos.slice(0, b.count);
 const target = (n: number) => (!b.link ? undefined : b.link.includes('#') ? url(b.link) : `${url(b.link)}#foto-${n}`);

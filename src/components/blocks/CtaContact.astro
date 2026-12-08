@@ -4,7 +4,7 @@
    The form posts to the form service set in site.yaml (contactForm.action);
    until one is chosen, sending is disabled and a note says so. */
 import type { Block } from '../../lib/content';
-import { getSite, url } from '../../lib/content';
+import { getSite, url, langOf } from '../../lib/content';
 import Section from './Section.astro';
 import { md, telHref, waHref } from '../../lib/text';
 
@@ -14,7 +14,7 @@ interface Props {
   ui: Record<string, string>;
 }
 const { block: b, id, ui } = Astro.props;
-const site = await getSite();
+const site = await getSite(langOf(Astro.url));
 const body = await md(b.body);
 const action = site.contactForm.action;
 const f = `f-${id}`;

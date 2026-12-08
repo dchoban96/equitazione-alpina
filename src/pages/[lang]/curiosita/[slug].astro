@@ -1,0 +1,16 @@
+---
+/* The curiosity articles in the other languages (/en/curiosita/<name>/...). */
+import type { GetStaticPaths } from 'astro';
+import ArticlePage from '../../../components/ArticlePage.astro';
+import { getArticles } from '../../../lib/content';
+import { LANGS, DEFAULT_LANG } from '../../../lib/i18n';
+
+export const getStaticPaths = (async () => {
+  const articles = await getArticles();
+  return LANGS.filter((l) => l !== DEFAULT_LANG).flatMap((lang) =>
+    articles.map((article) => ({ params: { lang, slug: article.id }, props: { article } })),
+  );
+}) satisfies GetStaticPaths;
+---
+
+<ArticlePage article={Astro.props.article} />
