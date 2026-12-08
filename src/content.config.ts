@@ -96,6 +96,26 @@ const blocks = ({ image }: SchemaContext) => {
       ),
       panelKicker: z.string().optional(),
       panel: z.array(labelValue).optional(),
+      // "mosaic": a large photo with the title, intro and buttons on it, then a
+      // row of tiles (see HeroMosaic). Default: title, then intro and photo side by side.
+      layout: z.enum(['standard', 'mosaic']).optional(),
+      // buttons under the intro, e.g. "Prenota una passeggiata" -> /contatti/
+      actions: z.array(z.object({ label: z.string(), link: z.string() })).optional(),
+      // "mosaic" only: a photo (image), a statement on the dark tile (highlight: true, text) or a card (title, text, link)
+      tiles: z
+        .array(
+          z.object({
+            image: opt(img),
+            alt: z.string().optional(),
+            focus,
+            highlight: z.boolean().optional(),
+            title: z.string().optional(),
+            text: z.string().optional(),
+            link: z.string().optional(),
+            label: z.string().optional(),
+          }),
+        )
+        .optional(),
     }),
     z.object({
       type: z.literal('text'),
