@@ -37,12 +37,26 @@ export class ApiError extends Error {
   }
 }
 
-export const apiConfigured = () => Boolean(API);
+/** Preview builds (demo branches) have no API: the panel runs as a "prova" on this
+ *  browser, reading the content built with the site and never publishing. */
+export const DEMO = !API && import.meta.env.MODE === 'preview';
+export const DEMO_SESSION: Session = { email: 'prova', session: 'prova' };
+
+export const apiConfigured = () => Boolean(API) || DEMO;
 
 export async function api<T>(
   path: string,
   opts: { method?: string; body?: unknown; raw?: string; session?: string } = {},
 ): Promise<T> {
+  if (DEMO) {
+    if (path === '/content') {
+      const r = await fetch('/pannello/prova.json');
+      if (!r.ok) throw new ApiError('Contenuti della prova non trovati.', r.status);
+      return r.json();
+    }
+    if (path === '/status') return { status: 'unknown' } as T;
+    throw new ApiError('Questa è una prova del pannello: non si pubblica niente.', 0);
+  }
   if (!API) throw new ApiError('Il pannello non è ancora collegato al suo servizio.', 0);
   let res: Response;
   try {

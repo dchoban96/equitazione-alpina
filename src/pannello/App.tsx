@@ -1,7 +1,7 @@
 // The control panel: sign-in, the menu of pages and articles on the left,
 // the selected item on the right. Phase 1 shows everything read-only.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { api, apiConfigured, ApiError, loadSession, saveSession, type Session } from './api';
+import { api, apiConfigured, ApiError, DEMO, DEMO_SESSION, loadSession, saveSession, type Session } from './api';
 import { buildModel, type Item, type Model, type RawFile } from './content';
 import { allDrafts, useDrafts } from './drafts';
 import { Editor } from './Editor';
@@ -12,7 +12,7 @@ import { View } from './Views';
 import { canHide, currentState, isHidden, mockups, setHidden } from './visibility';
 
 export default function App() {
-  const [session, setSession] = useState<Session | null>(() => loadSession());
+  const [session, setSession] = useState<Session | null>(() => (DEMO ? DEMO_SESSION : loadSession()));
   const [linkError, setLinkError] = useState('');
   const [checking, setChecking] = useState(() => new URLSearchParams(location.search).has('accesso'));
 
@@ -255,12 +255,18 @@ function Shell({ session, onSignOut }: { session: Session; onSignOut: () => void
             ) : (
               <span class={`p-status p-status--${st.tone}`}>{st.text}</span>
             ))}
-          <div class="p-user">
-            <span title={session.email}>{session.email}</span>
-            <button class="p-btn p-btn--quiet" type="button" onClick={onSignOut}>
-              Esci
-            </button>
-          </div>
+          {DEMO ? (
+            <div class="p-user">
+              <span>Prova del pannello: niente viene pubblicato</span>
+            </div>
+          ) : (
+            <div class="p-user">
+              <span title={session.email}>{session.email}</span>
+              <button class="p-btn p-btn--quiet" type="button" onClick={onSignOut}>
+                Esci
+              </button>
+            </div>
+          )}
         </div>
       </aside>
       <button class="p-scrim" type="button" aria-label="Chiudi il menu" onClick={() => setMenuOpen(false)} />
@@ -276,9 +282,13 @@ function Shell({ session, onSignOut }: { session: Session; onSignOut: () => void
             <span>
               {changes === 1 ? '1 pagina modificata' : `${changes} pagine modificate`}, non ancora online
             </span>
-            <button class="p-btn p-btn--primary" type="button" onClick={() => setPublishing(true)}>
-              Pubblica
-            </button>
+            {DEMO ? (
+              <span class="p-quiet">Prova: le modifiche restano in questo browser, niente va sul sito.</span>
+            ) : (
+              <button class="p-btn p-btn--primary" type="button" onClick={() => setPublishing(true)}>
+                Pubblica
+              </button>
+            )}
           </div>
         )}
         {publishing && (
