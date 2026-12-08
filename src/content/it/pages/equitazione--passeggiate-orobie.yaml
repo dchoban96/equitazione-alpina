@@ -23,6 +23,10 @@ blocks:
     altitude: 500
     image: "@assets/foto/foto-passeggiate-sull-orobie.jpg"
     imageAlt: "Sosta al fiume"
+    layout: standard
+    focus: 52% 68%
+    look:
+      scroll: parallasse
   - type: "text"
     kicker: "Le Orobie"
     heading: "La montagna di casa"
@@ -32,6 +36,9 @@ blocks:
       Siamo alle porte del Parco Regionale delle Orobie Valtellinesi, una delle aree protette più grandi della Lombardia: circa 44.000 ettari di boschi, alpeggi e valli laterali sul versante orobico della provincia di Sondrio. Qui le passeggiate a cavallo ad Albosaggia seguono mulattiere e sentieri storici, tra abeti e larici, pascoli d’alta quota e baite in pietra. Con un po’ di fortuna si incontrano caprioli, cervi e camosci, e sopra le creste vola l’aquila reale. Scoprire il Parco delle Orobie a cavallo significa attraversarlo al passo giusto: lento, silenzioso, rispettoso di un ambiente che in Valtellina è rimasto autentico.
     altitude: 1300
     note: "≈ 1300 m"
+    image: "@assets/foto/foto-img-3479.jpg"
+    look:
+      ratio: originale
   - type: "cards"
     kicker: "Le stagioni"
     heading: "Ogni stagione ha il suo sentiero"
@@ -59,6 +66,8 @@ blocks:
     image: "@assets/foto/sellare-il-cavallo.jpg"
     alt: "Un cavallo baio viene sellato con una sella americana, accanto al bosco"
     side: "left"
+    look:
+      scroll: fisso
   - type: "gallery-preview"
     kicker: "Galleria"
     heading: "Sui sentieri"
