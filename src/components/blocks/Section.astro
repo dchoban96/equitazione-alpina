@@ -2,8 +2,14 @@
 /* Shell shared by every block: anchor id, altitude for the altimeter,
    scroll reveal, and the optional kicker / note / heading.
    An "aside" slot (a photo) puts the content in two columns: the aside on
-   the left, heading and content on the right (see .blk__in--aside). */
+   the left, heading and content on the right (see .blk__in--aside).
+   Panel options ("Aspetto", buttons, a photo beside): see lib/look.ts.
+   None set: the markup is the same as without them. */
 import SectionHead from './SectionHead.astro';
+import SectionMedia from './SectionMedia.astro';
+import Actions from './Actions.astro';
+import type { Action, Look, Media } from '../../lib/look';
+import { hasMedia, lookClasses } from '../../lib/look';
 
 interface Props {
   type: string;
@@ -16,17 +22,26 @@ interface Props {
   line?: boolean;
   class?: string;
   headingId?: string;
+  look?: Look;
+  actions?: Action[];
+  media?: Media;
 }
-const { type, altitude, anchor, kicker, note, heading, reveal = true, line = false, class: cls, headingId } = Astro.props;
+const { type, altitude, anchor, kicker, note, heading, reveal = true, line = false, class: cls, headingId, look, actions, media } =
+  Astro.props;
 // With an altitude and no other note, the altitude is written next to the kicker.
 const shownNote = note ?? (altitude !== undefined ? `${altitude} m` : undefined);
 const hasHead = Boolean(kicker || heading);
-const hasAside = Astro.slots.has('aside');
+// The block's own photo wins; otherwise the panel's photo / clip / gallery.
+// (A block may pass an aside that renders empty, e.g. a text without photo.)
+const asideSlot = Astro.slots.has('aside');
+const ownAside = asideSlot && (!hasMedia(media) || (await Astro.slots.render('aside')).trim() !== '');
+const showMedia = !ownAside && hasMedia(media);
+const hasAside = asideSlot || showMedia;
 const head = { kicker, note: shownNote, heading, headingId };
 ---
 
 <section
-  class:list={['blk', `blk--${type}`, { reveal, 'blk--line': line }, cls]}
+  class:list={['blk', `blk--${type}`, { reveal, 'blk--line': line }, cls, lookClasses(look)]}
   id={anchor}
   data-altitude={altitude}
   aria-labelledby={heading ? headingId : undefined}
@@ -35,7 +50,7 @@ const head = { kicker, note: shownNote, heading, headingId };
     hasAside ? (
       <div class="blk__in blk__in--aside">
         <div class="blk__aside">
-          <slot name="aside" />
+          {showMedia ? <SectionMedia media={media!} /> : <slot name="aside" />}
         </div>
         <div class="blk__copy">
           {hasHead && (
@@ -44,6 +59,7 @@ const head = { kicker, note: shownNote, heading, headingId };
             </SectionHead>
           )}
           <slot />
+          <Actions actions={actions} />
         </div>
       </div>
     ) : (
@@ -54,7 +70,16 @@ const head = { kicker, note: shownNote, heading, headingId };
           </SectionHead>
         )}
         <slot />
+        <Actions actions={actions} />
       </div>
+    )
+  }
+  {
+    look?.divider === 'montagne' && (
+      <svg class="blk__ridges" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path class="blk__ridge1" d="M0 120V70l120-28 110 30 140-52 130 44 120-22 150 40 160-56 140 38 130-20 140 34 100-12V120Z" />
+        <path class="blk__ridge2" d="M0 120V92l160-30 140 26 170-40 150 34 140-18 170 30 160-36 150 28 200-22V120Z" />
+      </svg>
     )
   }
 </section>

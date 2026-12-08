@@ -6,6 +6,10 @@ import { faqJsonLd, galleryJsonLd, localBusinessJsonLd, websiteJsonLd } from './
 
 type FaqBlock = Extract<Block, { type: 'faq' }>;
 
+/** The sections a visitor sees: hidden ones are left out, the hero always stays. */
+export const shownBlocks = (page: Page) =>
+  page.data.blocks.filter((b) => !b.hidden || b.type === 'hero');
+
 export async function faqFor(b: FaqBlock) {
   const all = await getCollection('faq');
   if (b.ids) {
@@ -27,13 +31,13 @@ export async function pageJsonLd(page: Page, site: Site): Promise<object[]> {
 
   if (page.data.localBusiness) {
     const img = await getImage({ src: page.data.seo.image, width: 1200, format: 'jpg' });
-    out.push(localBusinessJsonLd(site, absolute(img.src, site.url)));
+    out.push(localBusinessJsonLd(site, absolute(img.src, site.url), page.data.seo.areaServed));
   }
 
-  const faqs = (await Promise.all(page.data.blocks.filter((b) => b.type === 'faq').map(faqFor))).flat();
+  const faqs = (await Promise.all(shownBlocks(page).filter((b) => b.type === 'faq').map(faqFor))).flat();
   if (faqs.length) out.push(faqJsonLd(faqs));
 
-  for (const b of page.data.blocks) {
+  for (const b of shownBlocks(page)) {
     if (b.type !== 'gallery') continue;
     const g = await getEntry('galleries', b.gallery);
     if (!g || g.data.photos.length === 0) continue;
@@ -51,7 +55,7 @@ export async function pageJsonLd(page: Page, site: Site): Promise<object[]> {
 /** Altimeter settings for a page, or null when it must stay hidden. */
 export function altimeterFor(page: Page) {
   const a = page.data.altimeter;
-  const altitudes = page.data.blocks.map((b) => b.altitude).filter((x): x is number => x !== undefined);
+  const altitudes = shownBlocks(page).map((b) => b.altitude).filter((x): x is number => x !== undefined);
   if (!a?.enabled || altitudes.length < 2) return null;
   return { min: a.min, max: a.max, start: altitudes[0] };
 }

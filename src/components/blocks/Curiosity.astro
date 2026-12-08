@@ -26,7 +26,7 @@ if (!item) {
 
 {
   item && (
-    <Section type="curiosity" altitude={b.altitude} anchor={b.anchor}>
+    <Section type="curiosity" altitude={b.altitude} anchor={b.anchor} look={b.look} actions={b.actions} media={b.media}>
       <aside class="curiosity">
         <p class="kicker">{ui.curiosityTitle}</p>
         <p set:html={txt(item.data.text)} />

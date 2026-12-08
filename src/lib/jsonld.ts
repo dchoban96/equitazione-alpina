@@ -18,8 +18,9 @@ export function breadcrumbJsonLd(crumbs: Crumb[], siteUrl: string) {
   };
 }
 
-export function localBusinessJsonLd(site: Site, imageUrl: string) {
+export function localBusinessJsonLd(site: Site, imageUrl: string, areaServed: string[] = []) {
   const legal = clean(site.legalName);
+  const towns = areaServed.map((t) => t.trim()).filter(Boolean);
   const vat = clean(site.vatNumber);
   return {
     '@context': 'https://schema.org',
@@ -48,6 +49,7 @@ export function localBusinessJsonLd(site: Site, imageUrl: string) {
     ...(site.hours.length
       ? { description: site.hours.map((h) => `${h.days}: ${h.hours}`).join('; ') }
       : {}),
+    ...(towns.length ? { areaServed: towns.map((name) => ({ '@type': 'City', name })) } : {}),
     sameAs: site.social.map((s) => s.url),
   };
 }

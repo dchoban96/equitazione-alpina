@@ -1,0 +1,24 @@
+---
+/* Buttons under a section: "principale" is filled (.btn), "secondario"
+   outlined (.btn--ghost); without a choice the first is filled. */
+import type { Action } from '../../lib/look';
+import { isGhost } from '../../lib/look';
+import { url } from '../../lib/content';
+import { txt } from '../../lib/text';
+
+interface Props {
+  actions?: Action[];
+  class?: string;
+}
+const { actions, class: cls = 'blk__actions' } = Astro.props;
+---
+
+{
+  actions?.length ? (
+    <p class={cls}>
+      {actions.map((a, i) => (
+        <a class:list={['btn', { 'btn--ghost': isGhost(a, i) }]} href={url(a.link)} set:html={txt(a.label)} />
+      ))}
+    </p>
+  ) : null
+}

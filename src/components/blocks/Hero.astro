@@ -2,10 +2,12 @@
 /* Page opening (ea-hero): coordinates line, H1, intro, closing line, footnote,
    optional photo with a data panel over it. The mountain ridges are drawn by
    the layout on every page (site setting `ridges`). Layout "mosaic": see
-   HeroMosaic. */
+   HeroMosaic; layout "center": the title alone in the middle of the photo. */
 import type { Block } from '../../lib/content';
 import Img from '../Img.astro';
 import HeroMosaic from './HeroMosaic.astro';
+import Actions from './Actions.astro';
+import { lookClasses } from '../../lib/look';
 import { txt, md } from '../../lib/text';
 
 interface Props {
@@ -21,7 +23,15 @@ const intro = await md(b.intro);
   b.image && b.layout === 'mosaic' ? (
     <HeroMosaic block={b} draft={draft} ui={ui} />
   ) : (
-<section class:list={['blk blk--hero', { 'blk--hero--photo-first': b.image && b.panel }]} id={b.anchor} data-altitude={b.altitude}>
+<section
+  class:list={[
+    'blk blk--hero',
+    { 'blk--hero--photo-first': b.image && b.panel, 'blk--hero--center': b.image && b.layout === 'center' },
+    lookClasses(b.look),
+  ]}
+  id={b.anchor}
+  data-altitude={b.altitude}
+>
   <div class="blk__in">
     <div class="hero-seq">
       {b.coordinates && <p class="hero__coords" set:html={txt(b.coordinates)} />}
@@ -32,6 +42,7 @@ const intro = await md(b.intro);
       </h1>
       {intro && <div class="hero__intro prose" set:html={intro} />}
       {b.closing && <p class="hero__closing" set:html={txt(b.closing)} />}
+      <Actions actions={b.actions} class="hero__actions" />
       {b.footnote && <p class="hero__foot" set:html={txt(b.footnote)} />}
     </div>
     {

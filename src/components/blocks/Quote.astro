@@ -10,7 +10,7 @@ interface Props {
 const { block: b } = Astro.props;
 ---
 
-<Section type="quote" altitude={b.altitude} anchor={b.anchor}>
+<Section type="quote" altitude={b.altitude} anchor={b.anchor} look={b.look} actions={b.actions} media={b.media}>
   <blockquote class="quote">
     <p set:html={txt(b.text)} />
     {b.author && <footer set:html={txt(b.author)} />}

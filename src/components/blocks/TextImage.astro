@@ -1,8 +1,11 @@
 ---
-/* Copy beside a photo (ea-blocco): photo right, left, below, or text over it. */
+/* Copy beside a photo (ea-blocco): photo right, left, below, text over it,
+   photo across the screen with the text under it (wide), or the text in the
+   middle with the photo under it (center). */
 import type { Block } from '../../lib/content';
 import Section from './Section.astro';
 import Img from '../Img.astro';
+import Actions from './Actions.astro';
 import { md, txt } from '../../lib/text';
 
 interface Props {
@@ -12,11 +15,11 @@ interface Props {
 const { block: b, id } = Astro.props;
 const body = await md(b.body);
 const wide = b.side === 'below' || b.side === 'overlay';
-const sizes = wide ? '(min-width: 1320px) 1220px, 100vw' : '(min-width: 820px) 50vw, 100vw';
+const sizes = b.side === 'wide' ? '100vw' : wide || b.side === 'center' ? '(min-width: 1320px) 1220px, 100vw' : '(min-width: 820px) 50vw, 100vw';
 const note = b.note ?? (b.altitude !== undefined ? `${b.altitude} m` : undefined);
 ---
 
-<Section type="text-image" altitude={b.altitude} anchor={b.anchor}>
+<Section type="text-image" altitude={b.altitude} anchor={b.anchor} look={b.look}>
   <div class:list={['split', `split--${b.side}`]}>
     <div class="split__text">
       {
@@ -42,6 +45,7 @@ const note = b.note ?? (b.altitude !== undefined ? `${b.altitude} m` : undefined
           </dl>
         )
       }
+      <Actions actions={b.actions} />
     </div>
     <figure>
       <div
@@ -49,6 +53,17 @@ const note = b.note ?? (b.altitude !== undefined ? `${b.altitude} m` : undefined
         style={[b.fit === 'contain' && '--ratio:auto', b.focus && `--focus:${b.focus}`].filter(Boolean).join(';') || undefined}
       >
         <Img src={b.image} alt={b.alt} sizes={sizes} />
+        {b.video && (
+          <video
+            class="hero__video"
+            data-src={import.meta.env.BASE_URL.replace(/\/$/, '') + b.video}
+            muted
+            loop
+            playsinline
+            preload="none"
+            aria-hidden="true"
+          />
+        )}
       </div>
       {b.caption && <figcaption set:html={txt(b.caption)} />}
     </figure>

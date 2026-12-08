@@ -6,6 +6,7 @@
    then the tiles two by two. */
 import type { Block } from '../../lib/content';
 import { url } from '../../lib/content';
+import { isGhost, lookClasses } from '../../lib/look';
 import Img from '../Img.astro';
 import { txt, md } from '../../lib/text';
 
@@ -20,7 +21,7 @@ const tiles = b.tiles ?? [];
 const videoSrc = b.video && import.meta.env.BASE_URL.replace(/\/$/, '') + b.video;
 ---
 
-<section class="blk blk--hero blk--hero--mosaic" id={b.anchor} data-altitude={b.altitude}>
+<section class:list={['blk blk--hero blk--hero--mosaic', lookClasses(b.look)]} id={b.anchor} data-altitude={b.altitude}>
   <div class="blk__in">
     <div class="hero-mosaic__panel">
       <Img src={b.image!} alt={b.imageAlt ?? ''} focus={b.focus} sizes="(min-width: 1320px) 1220px, 100vw" priority />
@@ -36,7 +37,7 @@ const videoSrc = b.video && import.meta.env.BASE_URL.replace(/\/$/, '') + b.vide
           b.actions?.length ? (
             <p class="hero__actions">
               {b.actions.map((a, i) => (
-                <a class:list={['btn', { 'btn--ghost': i > 0 }]} href={url(a.link)} set:html={txt(a.label)} />
+                <a class:list={['btn', { 'btn--ghost': isGhost(a, i) }]} href={url(a.link)} set:html={txt(a.label)} />
               ))}
             </p>
           ) : null

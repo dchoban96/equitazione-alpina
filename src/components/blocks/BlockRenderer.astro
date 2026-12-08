@@ -28,6 +28,9 @@ const { blocks, slug, section, draft } = page.data;
 
 {
   blocks.map((block, i) => {
+    // a hidden section is skipped; the hero always stays (a page opens with it).
+    // The index keeps counting hidden ones, so the other sections keep their ids.
+    if (block.hidden && block.type !== 'hero') return null;
     const id = block.anchor ? `${block.anchor}-titolo` : `b${i}-titolo`;
     switch (block.type) {
       case 'hero':

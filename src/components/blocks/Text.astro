@@ -15,9 +15,20 @@ const body = await md(b.body);
 
 <Section {...b} headingId={id}>
   {
-    b.image && (
+    (b.image || b.video) && (
       <div slot="aside" class="frame text__photo">
-        <Img src={b.image} alt={b.alt ?? ''} focus={b.focus} sizes="(min-width: 1024px) 460px, 100vw" />
+        {b.image && <Img src={b.image} alt={b.alt ?? ''} focus={b.focus} sizes="(min-width: 1024px) 460px, 100vw" />}
+        {b.video && (
+          <video
+            class="hero__video"
+            data-src={import.meta.env.BASE_URL.replace(/\/$/, '') + b.video}
+            muted
+            loop
+            playsinline
+            preload="none"
+            aria-hidden="true"
+          />
+        )}
       </div>
     )
   }

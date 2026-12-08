@@ -33,7 +33,7 @@ const items = await Promise.all(
         ))}
       </ul>
     ) : (
-      <ul class="cards">
+      <ul class:list={['cards', { 'cards--rail': b.style === 'rail' }]}>
         {items.map((i) => (
           <li class="card">
             {i.image && (
