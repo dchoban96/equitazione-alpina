@@ -62,7 +62,30 @@ const labelValue = z.object({ label: z.string(), value: z.string() });
 const common = {
   altitude: opt(z.number().int().min(0).max(4810)),
   anchor: opt(z.string().regex(/^[a-z0-9-]+$/, 'anchor: lowercase letters, digits and dashes only')),
+  // How the section looks, chosen in the control panel ("Aspetto"). Every key
+  // is optional: a missing key keeps the site's usual look for that block.
+  look: opt(
+    z.object({
+      // while the page scrolls: "fisso" = the shorter column stays in view while
+      // the other scrolls; "sfondo" = the photo stays still, the text scrolls over it
+      scroll: opt(z.enum(['normale', 'fisso', 'parallasse', 'comparsa', 'sfondo'])),
+      fixed: opt(z.enum(['auto', 'testo', 'foto'])), // with "fisso": which column stays
+      ratio: opt(z.enum(['4:5', '4:3', '16:9', '1:1', 'originale'])), // shape of the photo
+      width: opt(z.enum(['stretta', 'normale', 'piena'])),
+      align: opt(z.enum(['sinistra', 'centro'])),
+      space: opt(z.enum(['compatto', 'normale', 'ampio'])), // padding above and below
+      bg: opt(z.enum(['chiaro', 'sabbia', 'bianco', 'scuro'])),
+      divider: opt(z.enum(['nessuno', 'linea', 'montagne'])), // drawn under the section
+      device: opt(z.enum(['tutti', 'computer', 'telefono'])), // screens that show it
+    }),
+  ),
+  // Buttons under the section: a page of the site (/contatti/), a section of
+  // this page (#servizi), tel:, mailto:, WhatsApp or another site.
+  actions: opt(z.array(z.object({ label: z.string(), link: z.string(), style: opt(z.enum(['principale', 'secondario'])) }))),
 };
+
+// A silent looping clip, a file under public/ (e.g. "/video/intro.mp4").
+const videoPath = opt(z.string().regex(/^\/[a-z0-9/_-]+\.(mp4|webm)$/, 'video: a path under public/, e.g. "/video/intro.mp4"'));
 
 // Small label shown beside the kicker ("500 m", "recinto"). When a block has
 // an altitude and no note, the altitude is shown here, so it is always
@@ -75,6 +98,20 @@ const heading = {
 
 const blocks = ({ image }: SchemaContext) => {
   const img = image();
+  // A photo, a video or a few photos of a gallery beside the section, for the
+  // blocks that have no photo of their own (facts, cards, places, reviews...).
+  const media = {
+    media: opt(
+      z.object({
+        image: opt(img),
+        alt: z.string().optional(),
+        focus,
+        video: videoPath, // played over the photo, which stays as its poster
+        gallery: z.string().optional(), // a gallery's id: its first photos are shown
+        count: opt(z.number().int().min(2).max(6)),
+      }),
+    ),
+  };
   const block = z.discriminatedUnion('type', [
     z.object({
       type: z.literal('hero'),
@@ -91,16 +128,13 @@ const blocks = ({ image }: SchemaContext) => {
       // Silent looping clip played over the image (file under public/, e.g.
       // "/video/intro.mp4"). The image stays as poster and as the fallback
       // without JavaScript or with reduced motion.
-      video: opt(
-        z.string().regex(/^\/[a-z0-9/_-]+\.(mp4|webm)$/, 'video: a path under public/, e.g. "/video/intro.mp4"'),
-      ),
+      video: videoPath,
       panelKicker: z.string().optional(),
       panel: z.array(labelValue).optional(),
       // "mosaic": a large photo with the title, intro and buttons on it, then a
       // row of tiles (see HeroMosaic). Default: title, then intro and photo side by side.
-      layout: z.enum(['standard', 'mosaic']).optional(),
-      // buttons under the intro, e.g. "Prenota una passeggiata" -> /contatti/
-      actions: z.array(z.object({ label: z.string(), link: z.string() })).optional(),
+      // "center": the title alone in the middle of the photo
+      layout: z.enum(['standard', 'mosaic', 'center']).optional(),
       // "mosaic" only: a photo (image), a statement on the dark tile (highlight: true, text) or a card (title, text, link)
       tiles: z
         .array(
@@ -126,6 +160,8 @@ const blocks = ({ image }: SchemaContext) => {
       image: opt(img),
       alt: z.string().optional(),
       focus,
+      video: videoPath,
+      ...media,
     }),
     z.object({
       type: z.literal('text-image'),
@@ -136,9 +172,12 @@ const blocks = ({ image }: SchemaContext) => {
       image: img,
       alt: z.string().min(1),
       caption: z.string().optional(),
-      side: z.enum(['left', 'right', 'below', 'overlay']).default('right'),
+      // "wide": the photo across the whole screen, the text under it;
+      // "center": the text in the middle, the photo under it
+      side: z.enum(['left', 'right', 'below', 'overlay', 'wide', 'center']).default('right'),
       fit: z.enum(['crop', 'contain']).default('crop'),
       focus,
+      video: videoPath,
       details: z.array(labelValue).optional(),
     }),
     z.object({
@@ -146,12 +185,14 @@ const blocks = ({ image }: SchemaContext) => {
       ...common,
       ...heading,
       items: z.array(labelValue).min(1),
+      ...media,
     }),
     z.object({
       type: z.literal('cards'),
       ...common,
       ...heading,
-      style: z.enum(['tiles', 'cards']).default('tiles'),
+      style: z.enum(['tiles', 'cards', 'rail']).default('tiles'), // rail: cards in a row that scrolls sideways
+      ...media,
       items: z
         .array(
           z.object({
@@ -181,8 +222,9 @@ const blocks = ({ image }: SchemaContext) => {
           }),
         )
         .min(1),
+      ...media,
     }),
-    z.object({ type: z.literal('quote'), ...common, text: z.string(), author: z.string().optional() }),
+    z.object({ type: z.literal('quote'), ...common, ...media, text: z.string(), author: z.string().optional() }),
     z.object({
       type: z.literal('gallery-preview'),
       ...common,
@@ -201,6 +243,7 @@ const blocks = ({ image }: SchemaContext) => {
       count: z.string().optional(),
       sourceLabel: z.string().optional(),
       sourceUrl: opt(z.url()),
+      ...media,
     }),
     z.object({
       type: z.literal('faq'),
@@ -208,12 +251,14 @@ const blocks = ({ image }: SchemaContext) => {
       ...heading,
       tag: z.string().optional(),
       ids: z.array(z.string()).optional(),
+      ...media,
     }),
     z.object({
       type: z.literal('curiosity'),
       ...common,
       id: z.string().optional(),
       section: opt(section),
+      ...media,
     }),
     z.object({
       type: z.literal('article-list'),
@@ -221,6 +266,7 @@ const blocks = ({ image }: SchemaContext) => {
       ...heading,
       section: opt(section),
       count: z.preprocess((v) => (v === '' || v === null ? undefined : v), z.number().int().min(1).max(24).default(3)),
+      ...media,
     }),
     z.object({
       type: z.literal('map'),
@@ -236,6 +282,7 @@ const blocks = ({ image }: SchemaContext) => {
       ...heading,
       body: rich.optional(),
       form: z.boolean().default(true),
+      ...media,
     }),
   ]);
   // Exactly one H1 per page: every page opens with one hero block.
