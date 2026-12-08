@@ -1423,6 +1423,7 @@ export function PageEditor({ item, model }: { item: Item; model: Model }) {
         <div class="pe__pv">
           <Preview
             data={data}
+            pub={item.data}
             model={model}
             sel={view === 'contenuto' ? open : -1}
             focus={focusPv}

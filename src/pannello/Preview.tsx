@@ -1,12 +1,15 @@
-// Live preview of the page being edited, drawn in the panel in the site's
-// colours and type. It follows the site's layouts closely but is not the
-// site itself: the real page is built when Pubblica runs.
-import { Fragment, type ComponentChildren } from 'preact';
+// Live preview of the page being edited. A published page is shown as itself,
+// changed in place as you type (live.ts). A page not published yet, and any
+// section the published page cannot show yet, is drawn here in the site's
+// colours and type: close to the site, but not the site itself.
+import { Fragment, render as paint, type ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { photoUrl, type Model } from './content';
 import { videoUrl, type Data } from './Editor';
 import { Icon } from './icons';
 import { md } from './md';
+import { reveal, setup, show, type Live } from './live';
+import PV_CSS from './preview.css?inline';
 import { galleriesOf, listOf, mediaOf, TYPES } from './PageEditor';
 
 const RATIO: Record<string, string> = { '4:5': '4 / 5', '4:3': '4 / 3', '16:9': '16 / 9', '1:1': '1 / 1', originale: 'auto' };
@@ -477,6 +480,25 @@ function lookClass(L: Data | undefined) {
     .join('');
 }
 
+/** One section as drawn by the panel, with its divider. */
+function Sec({ b, i, model, page, sel, onSelect, tag }: { b: Data; i: number; model: Model; page: Data; sel?: number; onSelect?: (i: number) => void; tag: ComponentChildren }) {
+  const L = b.look;
+  return (
+    <>
+      <section
+        class={`pv-sec pv-sec--${b.type}${lookClass(L)}${i === sel ? ' is-sel' : ''}${b.hidden ? ' is-off' : ''}`}
+        data-pv={i}
+        style={L?.ratio ? { '--ratio': RATIO[L.ratio] } : undefined}
+        onClick={() => onSelect?.(i)}
+      >
+        {tag}
+        {render(b, model, page)}
+      </section>
+      {L?.divider === 'montagne' ? <div class="pv-div" dangerouslySetInnerHTML={{ __html: RIDGE }} /> : L?.divider === 'linea' ? <hr class="pv-hr" /> : null}
+    </>
+  );
+}
+
 export function Page({ data, model, sel = -1, onSelect }: { data: Data; model: Model; sel?: number; onSelect?: (i: number) => void }) {
   const blocks: Data[] = data.blocks || [];
   return (
@@ -495,61 +517,110 @@ export function Page({ data, model, sel = -1, onSelect }: { data: Data; model: M
       </header>
       {blocks.map((b, i) => {
         const L = b.look;
-        const name = TYPES[b.type]?.name ?? b.type;
-        return (
-          <Fragment key={i}>
-            <section
-              class={`pv-sec pv-sec--${b.type}${lookClass(L)}${i === sel ? ' is-sel' : ''}${b.hidden ? ' is-off' : ''}`}
-              data-pv={i}
-              style={L?.ratio ? { '--ratio': RATIO[L.ratio] } : undefined}
-              onClick={() => onSelect?.(i)}
-            >
-              <span class="pv-tag">
-                {i + 1} · {name}
-                {b.hidden ? ' · nascosta' : ''}
-                {L?.device === 'computer' ? ' · solo computer' : L?.device === 'telefono' ? ' · solo telefono' : ''}
-              </span>
-              {render(b, model, data)}
-            </section>
-            {L?.divider === 'montagne' ? <div class="pv-div" dangerouslySetInnerHTML={{ __html: RIDGE }} /> : L?.divider === 'linea' ? <hr class="pv-hr" /> : null}
-          </Fragment>
+        const tag = (
+          <span class="pv-tag">
+            {i + 1} · {TYPES[b.type]?.name ?? b.type}
+            {b.hidden ? ' · nascosta' : ''}
+            {L?.device === 'computer' ? ' · solo computer' : L?.device === 'telefono' ? ' · solo telefono' : ''}
+          </span>
         );
+        return <Sec key={i} b={b} i={i} model={model} page={data} sel={sel} onSelect={onSelect} tag={tag} />;
       })}
       <footer class="pv-foot">Equitazione Alpina · Albosaggia (SO)</footer>
     </div>
   );
 }
 
+/** A section the published page cannot show yet, drawn inside the real page (in its own shadow root, so the styles don't mix). */
+function drawInto(b: Data, i: number, model: Model, page: Data): Node {
+  const host = document.createElement('div');
+  host.className = 'pv-host';
+  const root = host.attachShadow({ mode: 'open' });
+  root.innerHTML = `<style>${PV_CSS}</style>`;
+  const box = document.createElement('div');
+  root.append(box);
+  const tag = <span class="pv-approx">Disegno indicativo: la vedrai com’è davvero dopo Pubblica</span>;
+  paint(
+    <div class="pv pv--one">
+      <Sec b={b} i={i} model={model} page={page} tag={tag} />
+    </div>,
+    box,
+  );
+  return host;
+}
+
 type Device = 'phone' | 'desktop';
+const PHONE = 390;
+const DESK = 1280;
 
 /** The frame: phone or computer, full screen, and the page inside. */
-export function Preview({ data, model, sel, focus, onSelect }: { data: Data; model: Model; sel: number; focus: number; onSelect: (i: number) => void }) {
+export function Preview({ data, pub, model, sel, focus, onSelect }: { data: Data; pub: Data; model: Model; sel: number; focus: number; onSelect: (i: number) => void }) {
   const [mode, setMode] = useState<Device>(() => (localStorage.getItem('pannello.preview.device') === 'desktop' ? 'desktop' : 'phone'));
   const [big, setBig] = useState(false);
-  const [zoom, setZoom] = useState(1);
+  const [box, setBox] = useState({ w: 400, h: 600 });
   const stage = useRef<HTMLDivElement>(null);
   const dev = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const live = useRef<Live | null>(null);
+  // 'real': the published page; 'drawn': the panel's drawing (page not published, or not reachable)
+  const [kind, setKind] = useState<'loading' | 'real' | 'drawn'>(pub.draft ? 'drawn' : 'loading');
+  const pick$ = useRef(onSelect);
+  pick$.current = onSelect;
+  const want = useRef(false); // scroll to the selected section after the next update
+  const slug = pub.slug ?? '';
+  const src = `/${slug ? `${slug}/` : ''}`;
 
   useLayoutEffect(() => {
     const st = stage.current!;
-    const fit = () => setZoom(mode === 'desktop' ? Math.min(1, (st.clientWidth - 32) / 1280) : 1);
+    const fit = () => setBox({ w: st.clientWidth, h: st.clientHeight });
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(st);
     return () => ro.disconnect();
-  }, [mode, big]);
+  }, [big]);
 
-  const scrollTo = (i: number, smooth: boolean) => {
+  // the drawing: how much the computer width is shrunk, and scrolling the stage
+  const zoom = mode === 'desktop' ? Math.min(1, (box.w - 32) / DESK) : 1;
+  const scrollDrawn = (i: number, smooth: boolean) => {
     const el = dev.current?.querySelector(`[data-pv="${i}"]`) as HTMLElement | null;
     if (!el || !stage.current) return;
     const top = dev.current!.offsetTop + el.offsetTop * zoom - 16;
     stage.current.scrollTo({ top, behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' });
   };
+
+  const onLoad = () => {
+    let l: Live | null = null;
+    try {
+      l = setup(frame.current!, (i) => pick$.current(i));
+    } catch {
+      l = null; // another site (local tests): the drawing it is
+    }
+    live.current = l;
+    want.current = sel >= 0;
+    setKind(l ? 'real' : 'drawn');
+  };
+
+  // apply the edits to the page, a moment after the last key
   useEffect(() => {
-    if (sel >= 0) requestAnimationFrame(() => scrollTo(sel, true));
+    if (kind !== 'real' || !live.current) return;
+    const t = setTimeout(() => {
+      const l = live.current!;
+      show(l, data.blocks || [], pub.blocks || [], sel, (b, i) => drawInto(b, i, model, data));
+      if (want.current && sel >= 0) reveal(l, sel, !matchMedia('(prefers-reduced-motion: reduce)').matches);
+      want.current = false;
+    }, 120);
+    return () => clearTimeout(t);
+  }, [data, sel, kind]);
+
+  useEffect(() => {
+    if (sel < 0) return;
+    if (kind === 'real') want.current = true;
+    else requestAnimationFrame(() => scrollDrawn(sel, true));
   }, [focus]);
   useEffect(() => {
-    if (sel >= 0) requestAnimationFrame(() => scrollTo(sel, false));
+    if (sel < 0) return;
+    if (kind === 'real' && live.current) requestAnimationFrame(() => reveal(live.current!, sel, false));
+    else if (kind === 'drawn') requestAnimationFrame(() => scrollDrawn(sel, false));
   }, [mode, big, zoom]);
   useEffect(() => {
     if (!big) return;
@@ -562,11 +633,26 @@ export function Preview({ data, model, sel, focus, onSelect }: { data: Data; mod
     localStorage.setItem('pannello.preview.device', d);
     setMode(d);
   };
+
+  // the real page: the frame is as wide as a phone or a computer, scaled to fit
+  const inner = mode === 'phone' ? PHONE : DESK;
+  const border = mode === 'phone' ? 16 : 0;
+  const scale = Math.min(1, (box.w - 32 - border) / inner);
+  const height = Math.max(200, box.h - 32 - border);
+
   return (
     <div class={`pvframe pvframe--${mode}${big ? ' pvframe--big' : ''}`}>
       <div class="pvframe__bar">
         <strong>Anteprima</strong>
-        <span class="pvframe__grow">si aggiorna mentre scrivi</span>
+        <span class="pvframe__grow">
+          {kind === 'drawn'
+            ? pub.draft
+              ? 'disegno: la pagina non è ancora sul sito'
+              : 'disegno: la pagina pubblicata non si è caricata'
+            : kind === 'loading'
+              ? 'carico la pagina del sito…'
+              : 'la pagina del sito, aggiornata mentre scrivi'}
+        </span>
         <span class="pe-seg" role="group" aria-label="Schermo">
           <button type="button" aria-pressed={mode === 'phone'} title="Telefono" onClick={() => pick('phone')}>
             <Icon n="phone" />
@@ -579,10 +665,24 @@ export function Preview({ data, model, sel, focus, onSelect }: { data: Data; mod
           <Icon n={big ? 'x' : 'expand'} />
         </button>
       </div>
-      <div class="pvframe__stage" ref={stage}>
-        <div class="pvframe__device" ref={dev} style={mode === 'desktop' ? { width: '1280px', zoom } : undefined}>
-          <Page data={data} model={model} sel={sel} onSelect={onSelect} />
-        </div>
+      <div class={`pvframe__stage${kind === 'drawn' ? '' : ' pvframe__stage--real'}`} ref={stage}>
+        {kind === 'drawn' ? (
+          <div class="pvframe__device" ref={dev} style={mode === 'desktop' ? { width: `${DESK}px`, zoom } : undefined}>
+            <Page data={data} model={model} sel={sel} onSelect={onSelect} />
+          </div>
+        ) : (
+          <div class={`pvframe__device pvframe__device--real${kind === 'loading' ? ' is-loading' : ''}`} style={{ width: `${inner * scale + border}px`, height: `${height + border}px` }}>
+            <iframe
+              key={src}
+              ref={frame}
+              src={src}
+              title="Anteprima della pagina"
+              tabIndex={-1}
+              onLoad={onLoad}
+              style={{ width: `${inner}px`, height: `${height / scale}px`, transform: `scale(${scale})` }}
+            />
+          </div>
+        )}
       </div>
     </div>
   );
