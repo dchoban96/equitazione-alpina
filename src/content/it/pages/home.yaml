@@ -41,7 +41,8 @@ blocks:
         value: È da lì che comincia tutto il resto.
     image: "@assets/foto/foto-img-3906.jpg"
     imageAlt: "Cavalli che mangiano"
-    focus: 36% 38%
+    focus: 35% 63%
+    layout: mosaic
   - type: "facts"
     items:
       - label: "Dal"
@@ -88,6 +89,8 @@ blocks:
     side: "right"
     note: "recinto"
     anchor: "cavalli"
+    look:
+      scroll: fisso
   - type: "cards"
     kicker: "Non solo passeggiate"
     heading: "Scuola, addestramento, pensione"
