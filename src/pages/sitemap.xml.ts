@@ -4,6 +4,7 @@ import { getEntry } from 'astro:content';
 import { getImage } from 'astro:assets';
 import { execFileSync } from 'node:child_process';
 import { getArticles, getPages, getSite, pagePath, type Page } from '../lib/content';
+import { shownBlocks } from '../lib/blocks';
 
 /* Published, indexable pages and articles only: no drafts, no noindex pages,
    no forwarding pages for old URLs. Each URL carries the date of its file's
@@ -24,10 +25,10 @@ function lastCommit(file: string | undefined): string | undefined {
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** The photos a page shows: block images and the photos of its galleries. */
+/** The photos a page shows: block images and the photos of its galleries (hidden sections left out). */
 async function pageImages(page: Page): Promise<ImageMetadata[]> {
   const out: ImageMetadata[] = [];
-  for (const b of page.data.blocks) {
+  for (const b of shownBlocks(page)) {
     if ('image' in b && b.image) out.push(b.image);
     if (b.type === 'cards') for (const i of b.items) if (i.image) out.push(i.image);
     if (b.type === 'gallery') {

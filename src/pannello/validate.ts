@@ -6,12 +6,19 @@ const empty = (v: unknown) => typeof v !== 'string' || !v.trim();
 const BLOCK_NAMES: Record<string, string> = {
   hero: 'Apertura',
   text: 'Testo',
-  'text-image': 'Testo con foto',
-  facts: 'Dati in evidenza',
+  'text-image': 'Testo e foto',
+  facts: 'Numeri in evidenza',
   cards: 'Schede',
   places: 'Luoghi',
   quote: 'Citazione',
   map: 'Mappa',
+  'gallery-preview': 'Anteprima della galleria',
+  gallery: 'Galleria completa',
+  reviews: 'Recensioni',
+  faq: 'Domande frequenti',
+  curiosity: 'Lo sapevi?',
+  'article-list': 'Elenco degli articoli',
+  'cta-contact': 'Contatti',
 };
 
 export function problems(item: Item, data: Record<string, any>, body?: string): string[] {
@@ -25,7 +32,13 @@ export function problems(item: Item, data: Record<string, any>, body?: string): 
     (data.blocks || []).forEach((b: Record<string, any>, i: number) => {
       const where = `Sezione ${i + 1} (${BLOCK_NAMES[b.type] ?? b.type})`;
       if (b.type === 'hero' && empty(b.title)) out.push(`${where}: manca il titolo.`);
-      if ((b.type === 'text-image' || b.type === 'map') && empty(b.alt)) out.push(`${where}: manca la descrizione della foto.`);
+      if ((b.type === 'text-image' || b.type === 'map') && empty(b.image)) out.push(`${where}: manca la foto.`);
+      else if ((b.type === 'text-image' || b.type === 'map') && empty(b.alt)) out.push(`${where}: manca la descrizione della foto.`);
+      if ((b.type === 'gallery' || b.type === 'gallery-preview') && empty(b.gallery)) out.push(`${where}: scegli la galleria.`);
+      (b.actions || []).forEach((a: Record<string, any>, k: number) => {
+        if (empty(a.label) || empty(a.link)) out.push(`${where}, pulsante ${k + 1}: servono la scritta e dove porta.`);
+      });
+      if (b.anchor && data.blocks.filter((x: Record<string, any>) => x.anchor === b.anchor).length > 1) out.push(`${where}: l'indirizzo #${b.anchor} è già usato da un'altra sezione.`);
       if (b.type === 'map' && empty(b.label)) out.push(`${where}: manca l'etichetta.`);
       if (b.type === 'quote' && empty(b.text)) out.push(`${where}: manca il testo.`);
       if (['facts', 'cards', 'places'].includes(b.type) && !(b.items || []).length) out.push(`${where}: serve almeno un elemento.`);

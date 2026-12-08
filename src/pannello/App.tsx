@@ -5,6 +5,7 @@ import { api, apiConfigured, ApiError, loadSession, saveSession, type Session } 
 import { buildModel, type Item, type Model, type RawFile } from './content';
 import { allDrafts, useDrafts } from './drafts';
 import { Editor } from './Editor';
+import { PageEditor } from './PageEditor';
 import { dropPending, loadPending, pendingNames, photoRefs, setKnownPhotos, unusedSince } from './photos';
 import { PublishDialog } from './Publish';
 import { View } from './Views';
@@ -263,7 +264,7 @@ function Shell({ session, onSignOut }: { session: Session; onSignOut: () => void
         </div>
       </aside>
       <button class="p-scrim" type="button" aria-label="Chiudi il menu" onClick={() => setMenuOpen(false)} />
-      <main class="p-main">
+      <main class={`p-main${changes > 0 && model ? ' p-main--pub' : ''}`}>
         <div class="p-mobilebar">
           <button class="p-btn" type="button" onClick={() => setMenuOpen(true)} aria-label="Apri il menu">
             ☰ Menu
@@ -291,6 +292,9 @@ function Shell({ session, onSignOut }: { session: Session; onSignOut: () => void
             }}
           />
         )}
+        {model && !error && item?.kind === 'page' ? (
+          <PageEditor key={item.id} item={item} model={model} />
+        ) : (
         <div class="p-content">
           {error ? (
             <div class="p-card">
@@ -301,7 +305,7 @@ function Shell({ session, onSignOut }: { session: Session; onSignOut: () => void
             </div>
           ) : !model ? (
             <Splash text="Carico i contenuti…" />
-          ) : item && (item.kind === 'page' || item.kind === 'article' || item.kind === 'gallery') ? (
+          ) : item && (item.kind === 'article' || item.kind === 'gallery') ? (
             <Editor key={item.id} item={item} model={model} open={open} />
           ) : item ? (
             <View item={item} open={open} />
@@ -309,6 +313,7 @@ function Shell({ session, onSignOut }: { session: Session; onSignOut: () => void
             <Welcome model={model} open={open} />
           )}
         </div>
+        )}
       </main>
     </div>
   );

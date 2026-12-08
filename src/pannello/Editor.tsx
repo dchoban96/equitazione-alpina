@@ -1,4 +1,4 @@
-// Editing a page or an article. Every change is kept as a draft in this
+// Editing an article or a gallery (pages: PageEditor.tsx). Every change is kept as a draft in this
 // browser (drafts.ts) until Pubblica sends all of them in one commit.
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
@@ -14,13 +14,13 @@ import { focusLabel } from './focus';
 import { FocusPicker } from './FocusPicker';
 import { Photo } from './Views';
 
-type Path = (string | number)[];
-type Data = Record<string, any>;
+export type Path = (string | number)[];
+export type Data = Record<string, any>;
 
 /* ---------- what each section shows, in the site's order ---------- */
 
 type Kind = 'line' | 'para' | 'md' | 'photo' | 'video' | 'bool' | 'flag' | 'layout' | 'side' | 'style' | 'section' | 'number' | 'pairs' | 'items' | 'chips' | 'url';
-interface Spec {
+export interface Spec {
   key: string;
   kind: Kind;
   label: string;
@@ -43,7 +43,7 @@ const HEADING: Spec[] = [
 ];
 const PAIRS = (key: string, label: string, min = 0, hint?: string): Spec => ({ key, kind: 'pairs', label, min, hint });
 
-const BLOCKS: Record<string, { name: string; fields: Spec[] }> = {
+export const BLOCKS: Record<string, { name: string; fields: Spec[] }> = {
   hero: {
     name: 'Apertura',
     fields: [
@@ -195,7 +195,7 @@ const BLOCKS: Record<string, { name: string; fields: Spec[] }> = {
   },
 };
 
-const SECTIONS: Record<string, string> = {
+export const SECTIONS: Record<string, string> = {
   home: 'Home',
   equitazione: 'Equitazione',
   'pastore-del-lagorai': 'Pastore della Lessinia e del Lagorai',
@@ -208,7 +208,7 @@ const SECTIONS: Record<string, string> = {
 
 /* ---------- small pieces ---------- */
 
-function setIn(obj: any, path: Path, value: unknown): any {
+export function setIn(obj: any, path: Path, value: unknown): any {
   if (!path.length) return value;
   const [k, ...rest] = path;
   const copy = Array.isArray(obj) ? [...obj] : { ...(obj ?? {}) };
@@ -216,12 +216,12 @@ function setIn(obj: any, path: Path, value: unknown): any {
   return copy;
 }
 
-function Count({ text, max }: { text: string; max: number }) {
+export function Count({ text, max }: { text: string; max: number }) {
   const n = text.length;
   return <span class={`p-count${n > max ? ' p-count--over' : ''}`}>{n} / {max}</span>;
 }
 
-function Labelled({ label, side, hint, children }: { label: string; side?: ComponentChildren; hint?: string; children: ComponentChildren }) {
+export function Labelled({ label, side, hint, children }: { label: string; side?: ComponentChildren; hint?: string; children: ComponentChildren }) {
   return (
     <label class="p-input">
       <span class="p-input__label">
@@ -234,7 +234,7 @@ function Labelled({ label, side, hint, children }: { label: string; side?: Compo
   );
 }
 
-function Grow({ value, onInput, rows = 2, ...rest }: { value: string; onInput: (v: string) => void; rows?: number; [k: string]: any }) {
+export function Grow({ value, onInput, rows = 2, ...rest }: { value: string; onInput: (v: string) => void; rows?: number; [k: string]: any }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
     const t = ref.current;
@@ -246,7 +246,7 @@ function Grow({ value, onInput, rows = 2, ...rest }: { value: string; onInput: (
 }
 
 /** Markdown with a toolbar: bold, italic, link, list (and subheadings in articles). */
-function Markdown({ value, onInput, headings, big, label }: { value: string; onInput: (v: string) => void; headings?: boolean; big?: boolean; label: string }) {
+export function Markdown({ value, onInput, headings, big, label }: { value: string; onInput: (v: string) => void; headings?: boolean; big?: boolean; label: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const area = () => ref.current?.querySelector('textarea') as HTMLTextAreaElement;
   const edit = (fn: (sel: string) => [string, number?, number?], placeholder: string) => {
@@ -290,7 +290,7 @@ function Markdown({ value, onInput, headings, big, label }: { value: string; onI
   );
 }
 
-function Mover({ i, n, min = 0, floor = 0, onMove, onRemove, what }: { i: number; n: number; min?: number; floor?: number; onMove: (to: number) => void; onRemove: () => void; what: string }) {
+export function Mover({ i, n, min = 0, floor = 0, onMove, onRemove, what }: { i: number; n: number; min?: number; floor?: number; onMove: (to: number) => void; onRemove: () => void; what: string }) {
   return (
     <span class="p-mover">
       <button type="button" class="p-icon" title="Sposta su" aria-label={`Sposta su ${what}`} disabled={i <= floor} onClick={() => onMove(i - 1)}>↑</button>
@@ -300,7 +300,7 @@ function Mover({ i, n, min = 0, floor = 0, onMove, onRemove, what }: { i: number
   );
 }
 
-const move = <T,>(list: T[], from: number, to: number) => {
+export const move = <T,>(list: T[], from: number, to: number) => {
   const copy = [...list];
   const [x] = copy.splice(from, 1);
   copy.splice(to, 0, x);
@@ -309,7 +309,7 @@ const move = <T,>(list: T[], from: number, to: number) => {
 
 /* ---------- one field ---------- */
 
-function FieldEdit({ spec, obj, path, set }: { spec: Spec; obj: Data; path: Path; set: (p: Path, v: unknown) => void }) {
+export function FieldEdit({ spec, obj, path, set }: { spec: Spec; obj: Data; path: Path; set: (p: Path, v: unknown) => void }) {
   if (spec.showIf && !spec.showIf(obj)) return null;
   const v = obj[spec.key];
   const here = [...path, spec.key];
@@ -485,7 +485,7 @@ function FieldEdit({ spec, obj, path, set }: { spec: Spec; obj: Data; path: Path
 /* ---------- choosing photos ---------- */
 
 /** A button that opens the phone's photos or the computer's files, then prepares the chosen photos. */
-const videoUrl = (ref: string) => {
+export const videoUrl = (ref: string) => {
   const name = ref.replace(/^\/video\//, '');
   return pendingPreview(`video/${name}`) ?? `${REPO_RAW}public/video/${name}`;
 };
@@ -555,7 +555,7 @@ function HeroBackground({ label, video, set }: { label: string; video?: string; 
   );
 }
 
-function PhotoPicker({ label, prefix, multiple, onPicked, primary }: { label: string; prefix: string; multiple?: boolean; onPicked: (paths: string[]) => void; primary?: boolean }) {
+export function PhotoPicker({ label, prefix, multiple, onPicked, primary }: { label: string; prefix: string; multiple?: boolean; onPicked: (paths: string[]) => void; primary?: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -663,7 +663,7 @@ function GalleryEditor({ item, data, set }: { item: Item; data: Data; set: (p: P
 /* ---------- the editor ---------- */
 
 // Unticking writes false only where the file already had the flag, so ticking and unticking is no change.
-function Mockup({ item, data, set }: { item: Item; data: Data; set: (p: Path, v: unknown) => void }) {
+export function Mockup({ item, data, set }: { item: Item; data: Data; set: (p: Path, v: unknown) => void }) {
   return (
     <label class="p-check">
       <input
@@ -677,7 +677,7 @@ function Mockup({ item, data, set }: { item: Item; data: Data; set: (p: Path, v:
 }
 
 /** Visibile sul sito / Nascosta. Hiding writes `draft: true`; the home page is always visible. */
-function Visibility({ item, data, model }: { item: Item; data: Data; model: Model }) {
+export function Visibility({ item, data, model }: { item: Item; data: Data; model: Model }) {
   const hidden = data.draft === true;
   const what = item.kind === 'article' ? 'questo articolo' : 'questa pagina';
   const kids = subpages(model, item);
@@ -748,7 +748,7 @@ function Visibility({ item, data, model }: { item: Item; data: Data; model: Mode
   );
 }
 
-function DraftBar({ item }: { item: Item }) {
+export function DraftBar({ item }: { item: Item }) {
   const d = allDrafts()[item.id];
   if (!d) return null;
   const stale = d.sha !== item.file.sha;
@@ -804,57 +804,6 @@ export function Editor({ item, model, open }: { item: Item; model: Model; open: 
 
       {item.kind === 'gallery' ? (
         <GalleryEditor item={item} data={data} set={set} />
-      ) : item.kind === 'page' ? (
-        <>
-          <section class="p-card">
-            <h2>Pagina</h2>
-            <Visibility item={item} data={data} model={model} />
-            <FieldEdit spec={{ key: 'title', kind: 'line', label: 'Titolo della pagina', req: true, hint: 'Compare nel percorso in cima alla pagina e negli elenchi.' }} obj={data} path={[]} set={set} />
-            <FieldEdit spec={{ key: 'label', kind: 'line', label: 'Nome nel menu', hint: 'Se vuoto si usa il titolo della pagina.' }} obj={data.nav ?? {}} path={['nav']} set={set} />
-            <Mockup item={item} data={data} set={set} />
-            <p class="p-quiet">Indirizzo: /{data.slug ? `${data.slug}/` : ''}</p>
-          </section>
-          <section class="p-card">
-            <h2>Google e condivisione</h2>
-            <FieldEdit spec={{ key: 'title', kind: 'line', label: 'Titolo per Google', req: true, limit: 60 }} obj={data.seo ?? {}} path={['seo']} set={set} />
-            <FieldEdit spec={{ key: 'description', kind: 'para', label: 'Descrizione per Google', req: true, limit: 155 }} obj={data.seo ?? {}} path={['seo']} set={set} />
-            <div class="p-input">
-              <span class="p-input__label">Foto quando la pagina viene condivisa</span>
-              <Photo src={data.seo?.image} size="s" caption={false} />
-              <PhotoPicker label="Cambia foto" prefix="condivisione" onPicked={([f]) => set(['seo', 'image'], f)} />
-            </div>
-          </section>
-          {(data.blocks || []).map((b: Data, i: number) => {
-            const spec = BLOCKS[b.type];
-            const blocks: Data[] = data.blocks;
-            return (
-              <section class="p-card" key={b[ORIGIN] ?? `n${i}`}>
-                <h2>
-                  <span class="p-num">{i + 1}</span> {spec?.name ?? b.type}
-                  {b.type !== 'hero' && (
-                    <Mover
-                      i={i}
-                      n={blocks.length}
-                      floor={1}
-                      what="la sezione"
-                      onMove={(to) => set(['blocks'], move(blocks, i, to))}
-                      onRemove={() => confirm(`Eliminare la sezione «${spec?.name ?? b.type}» dalla pagina?`) && set(['blocks'], blocks.filter((_, k) => k !== i))}
-                    />
-                  )}
-                </h2>
-                {(spec?.fields ?? []).map((s) => (
-                  <FieldEdit key={s.key} spec={s} obj={b} path={['blocks', i]} set={set} />
-                ))}
-                {(b.type === 'gallery' || b.type === 'gallery-preview') && b.gallery && (
-                  <button class="p-btn p-btn--small" type="button" onClick={() => open(`src/content/it/galleries/${b.gallery}.yaml`)}>
-                    Vedi le foto della galleria
-                  </button>
-                )}
-              </section>
-            );
-          })}
-          <p class="p-quiet">Le nuove sezioni arrivano con un prossimo aggiornamento del pannello.</p>
-        </>
       ) : (
         <>
           <section class="p-card">
