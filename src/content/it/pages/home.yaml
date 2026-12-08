@@ -76,6 +76,8 @@ blocks:
     note: "≈ 1950 m"
     altitude: 1950
     lead: "Tra le mete più gettonate del periodo estivo troviamo l'Alpe Palù, un oasi che ti porta fuori dal mondo."
+    look:
+      ratio: 16:9
   - type: "text-image"
     kicker: "Gli animali"
     heading: "Cavalli che vivono fuori"

@@ -35,6 +35,10 @@ blocks:
       Nel Medioevo la lana era una ricchezza del Nord-Est: dal 1285 i documenti d'archivio seguono i pastori lungo le vie della transumanza, con i dazi da pagare ai confini e i permessi per far svernare le pecore in pianura. Spostare greggi di migliaia di capi rispettando i campi coltivati era impossibile senza un cane da conduzione. I pastori dell'alto Veneto e delle valli trentine hanno selezionato e fissato i caratteri della razza, e il territorio, quasi un'isola zootecnica, li ha conservati fino a oggi.
 
       Il Pastore della Lessinia e del Lagorai lavora ancora nella transumanza stagionale e nelle malghe, con pecore e capre, mucche e cavalli. Ne esistono alcune migliaia di esemplari: un patrimonio zootecnico e culturale da non perdere.
+    image: "@assets/foto/foto-0a45cc30-1065-4edd-8225-6cfa2aaa9dee.jpg"
+    look:
+      scroll: fisso
+      ratio: 16:9
   - type: "text-image"
     kicker: "L'aspetto"
     heading: "Lupoide, rustico, armonioso"
@@ -75,6 +79,11 @@ blocks:
       Tutti i colori possono avere focature accennate, poco estese. Sono ammesse piccole macchie bianche sulle estremità del corpo (punta della coda, del muso, dei piedi, petto, collo), ma il bianco non deve superare il 20% del mantello. Il colore grigio lupo e i mantelli prevalentemente bianchi non appartengono alla razza.
 
       Il colore da solo non basta: anche altre razze da pastore possono essere merle. Un Pastore della Lessinia e del Lagorai nasce solo da due genitori entrambi della razza, e sono i giudici ENCI a valutarne la tipicità durante i raduni. Due cani merle non vanno mai accoppiati tra loro, perché metterebbero a rischio la salute dei cuccioli.
+    image: "@assets/foto/cani-sul-prato.jpg"
+    focus: 62% 81%
+    look:
+      scroll: fisso
+      ratio: 1:1
   - type: "text-image"
     kicker: "Il carattere"
     heading: "Intelligente, equilibrato, instancabile"
@@ -106,6 +115,10 @@ blocks:
       È molto legato a tutti i membri della famiglia e ha bisogno di sentirsi parte integrante della vita quotidiana. Non è un cane da lasciare solo per molte ore o da relegare in giardino, isolandolo dal resto della famiglia. Chi trascorre gran parte della giornata fuori casa dovrebbe quindi valutare con attenzione se questa razza sia davvero adatta al proprio stile di vita.
 
       Prima di sceglierlo per il suo aspetto, è importante conoscere e comprendere le sue esigenze, chiedendosi con sincerità se si è in grado di soddisfarle.
+    image: "@assets/foto/cane-fulvo-tra-l-erba.jpg"
+    focus: 49% 57%
+    look:
+      scroll: comparsa
   - type: "text-image"
     anchor: "associazione"
     kicker: "L'associazione"
