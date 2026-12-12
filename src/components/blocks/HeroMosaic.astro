@@ -49,7 +49,22 @@ const videoSrc = b.video && import.meta.env.BASE_URL.replace(/\/$/, '') + b.vide
             {b.panel.map((r) => (
               <div>
                 <dt set:html={txt(r.label)} />
-                <dd set:html={txt(r.value)} />
+                {/* a short figure (9:00, 500 m) enters character by character
+                    (motion.css .fig-char) and is read whole; words stay as they are */}
+                {/\d/.test(r.value) && r.value.length <= 8 ? (
+                  <dd>
+                    <span class="visually-hidden">{r.value}</span>
+                    <span aria-hidden="true">
+                      {[...r.value].map((c, k) => (
+                        <span class="fig-char" style={`--i:${k}`}>
+                          {c === ' ' ? ' ' : c}
+                        </span>
+                      ))}
+                    </span>
+                  </dd>
+                ) : (
+                  <dd set:html={txt(r.value)} />
+                )}
               </div>
             ))}
           </dl>

@@ -22,3 +22,23 @@ on the new site.
 
 Rows 7–9 add a fourth kind of motion ("ambient") to the three in the spec,
 at the owner's request.
+
+## Micro-interactions (owner's request, 2026-12-12)
+
+A fifth kind: short feedback on what the visitor does, in `src/styles/motion.css`
+("micro-interactions") with the tokens `easing-out`, `duration-press` (140 ms),
+`duration-ui` (220 ms) and `duration-exit` (150 ms) in `theme.yaml`. One detail
+each; closing is always faster than opening; transform and opacity, a little
+blur at most. With reduced motion nothing travels: fades and colour only.
+
+| Where | What it does |
+|-------|--------------|
+| Buttons, call button, phone menu button | Shrink to 0.97 while pressed (140 ms). Hover lifts only with a mouse and without reduced motion. |
+| Desktop sub-menus | Grow from their item in 220 ms, leave in 150 ms. |
+| Phone menu (row 6 above) | Opens from the menu button in 220 ms; where the browser can animate a closing `<details>` (`::details-content`) it fades out in 150 ms, elsewhere it closes at once. |
+| Answers (FAQ) and the phone menu's sections | The height grows to the content (`interpolate-size`, where supported; elsewhere they open at once), the answer fades in. |
+| Gallery viewer | The photo arrives from 0.96; the viewer fades out in 150 ms on close, Escape included. |
+| Contact form | The button's label changes through a 4 px blur; an invalid field shakes (each shake smaller); the answer slides in; a sent message gets a check that draws itself; an error is announced (`role="alert"`). |
+| Cookie banner | Arrives in 400 ms, leaves in 150 ms. |
+| Opening figures (500 m, 1950 m) | Characters come into focus one after another, as part of the opening's entrance; the whole value is read by screen readers. |
+| Photos | Lazy photos still loading come into focus when they arrive (`src/scripts/images.ts`); cached ones appear as they are. |

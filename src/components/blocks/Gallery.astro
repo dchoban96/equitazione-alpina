@@ -179,16 +179,34 @@ const photos = await Promise.all(
       if (location.hash) history.replaceState(null, '', location.pathname + location.search);
       links[index].focus({ preventScroll: true });
     };
-    const close = () => {
+    // the viewer fades out quickly before it closes (.is-closing, motion.css);
+    // at once with reduced motion
+    const finish = () => {
+      dialog.classList.remove('is-closing');
       dialog.close();
       restore();
+    };
+    const close = () => {
+      if (!dialog.open || dialog.classList.contains('is-closing')) return;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return finish();
+      dialog.classList.add('is-closing');
+      const ended = (e: AnimationEvent) => {
+        if (e.target !== dialog || e.animationName !== 'lb-out') return;
+        dialog.removeEventListener('animationend', ended);
+        finish();
+      };
+      dialog.addEventListener('animationend', ended);
     };
     dialog.querySelector('[data-lb-close]')!.addEventListener('click', close);
     dialog.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowLeft') show(index - 1);
       if (e.key === 'ArrowRight') show(index + 1);
     });
-    dialog.addEventListener('cancel', restore);
+    // Escape: the same fade as the close button
+    dialog.addEventListener('cancel', (e) => {
+      e.preventDefault();
+      close();
+    });
     dialog.addEventListener('close', restore);
 
     // swipe

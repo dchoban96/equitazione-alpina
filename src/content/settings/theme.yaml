@@ -108,3 +108,8 @@ motion:
   duration-base: "500ms"             # hero entrance steps
   duration-slow: "600ms"             # scroll reveal (seen on every section: kept short)
   easing-standard: "cubic-bezier(0.2, 0.7, 0.3, 1)"  # .ea-rivela
+  # micro-interactions: menus, answers, dialogs, form messages
+  easing-out: "cubic-bezier(0.23, 1, 0.32, 1)"       # things that open, appear or leave
+  duration-press: "140ms"            # press feedback
+  duration-ui: "220ms"               # a menu, an answer or a dialog opening
+  duration-exit: "150ms"             # closing: faster than opening

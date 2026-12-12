@@ -71,7 +71,7 @@
    Lifts and zooms on hover only with a mouse: on a touch screen a tap would
    leave them stuck. A press shrinks buttons a little, at once (Emil Kowalski's
    rules: feedback within ~120ms, never a lift on touch). */
-@media (hover: hover) and (pointer: fine) {
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .btn:hover {
     transform: translateY(-2px);
   }
@@ -97,7 +97,221 @@
 .header-call:active,
 .nav-drawer > summary:active {
   transform: scale(0.97);
-  transition-duration: 120ms;
+  transition-duration: var(--duration-press);
+}
+
+/* ---------- micro-interactions (owner's request, 2026-12-12) ----------
+   One detail each, transform and opacity (a little blur at most): what opens
+   grows from what was pressed, closing is faster than opening, a changing
+   label or number comes into focus instead of jumping. */
+
+/* desktop sub-menus: grow from their item, leave faster than they came */
+.nav-sub {
+  transition:
+    opacity var(--duration-exit) var(--easing-out),
+    transform var(--duration-exit) var(--easing-out),
+    visibility 0s linear var(--duration-exit);
+}
+.nav-desktop li:hover > .nav-sub,
+.nav-desktop li.is-open > .nav-sub,
+.nav-desktop li:focus-within > .nav-sub {
+  transition:
+    opacity var(--duration-ui) var(--easing-out),
+    transform var(--duration-ui) var(--easing-out),
+    visibility 0s;
+}
+
+/* phone menu: opens from the menu button; where the browser can animate a
+   closing <details> (::details-content), it also fades out instead of vanishing */
+/* the entrance runs on each opening: the panel now stays laid out while the
+   menu is closed (for the fade out), so an animation set on it for good
+   would run once, at page load, and never again */
+.nav-drawer__panel {
+  transform-origin: top right;
+  animation: none;
+}
+.nav-drawer[open] .nav-drawer__panel {
+  animation: drawer-in var(--duration-ui) var(--easing-out);
+}
+.nav-drawer__sub {
+  animation: none;
+}
+.nav-drawer__group[open] > .nav-drawer__sub {
+  animation: drawer-fade var(--duration-ui) var(--easing-out) 40ms both;
+}
+.nav-drawer::details-content {
+  transition: content-visibility var(--duration-exit) allow-discrete;
+}
+.nav-drawer:not([open]) .nav-drawer__panel {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.98);
+  transition:
+    opacity var(--duration-exit) var(--easing-out),
+    transform var(--duration-exit) var(--easing-out);
+}
+
+/* answers and the phone menu's sections: the height grows instead of jumping
+   (browsers that can animate to "auto"; elsewhere they open at once, as before) */
+:root {
+  interpolate-size: allow-keywords;
+}
+.faq details::details-content,
+.nav-drawer__group::details-content {
+  block-size: 0;
+  overflow-y: clip;
+  transition:
+    block-size var(--duration-exit) var(--easing-out),
+    content-visibility var(--duration-exit) allow-discrete;
+}
+.faq details[open]::details-content,
+.nav-drawer__group[open]::details-content {
+  block-size: auto;
+  transition-duration: var(--duration-ui);
+}
+@keyframes answer-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.faq details[open] .faq__answer {
+  animation: answer-in var(--duration-ui) var(--easing-out) 40ms both;
+}
+
+/* gallery viewer: the photo arrives from slightly smaller, the viewer leaves
+   faster (the script adds .is-closing and closes the dialog when it ends) */
+.lightbox[open] {
+  animation-duration: var(--duration-ui);
+  animation-timing-function: var(--easing-out);
+}
+@keyframes lb-stage-in {
+  from {
+    transform: scale(0.96);
+  }
+}
+.lightbox[open] .lightbox__stage {
+  animation: lb-stage-in var(--duration-ui) var(--easing-out);
+}
+@keyframes lb-out {
+  to {
+    opacity: 0;
+  }
+}
+.lightbox.is-closing {
+  animation: lb-out var(--duration-exit) var(--easing-out) forwards;
+}
+
+/* contact form: the button's label changes through a short blur (script);
+   an invalid field shakes, each shake smaller than the last; the answer
+   slides in, and a sent message gets a check that draws itself */
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  15% {
+    transform: translateX(-8px);
+  }
+  30% {
+    transform: translateX(7px);
+  }
+  45% {
+    transform: translateX(-5px);
+  }
+  60% {
+    transform: translateX(3px);
+  }
+  80% {
+    transform: translateX(-1px);
+  }
+}
+.field.is-shaking {
+  animation: shake 400ms var(--easing-out);
+}
+@keyframes status-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.form__status:not([hidden]) {
+  animation: status-in var(--duration-ui) var(--easing-out);
+}
+.status-check {
+  width: 1.15em;
+  height: 1.15em;
+  margin-right: 0.45em;
+  vertical-align: -0.2em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: check-in 320ms var(--easing-out) both;
+}
+.status-check path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: check-draw 240ms var(--easing-out) 120ms forwards;
+}
+@keyframes check-in {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: rotate(-10deg) scale(0.8);
+  }
+}
+@keyframes check-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* cookie banner: arrives calmly, leaves quickly */
+.consent {
+  transition:
+    opacity 400ms ease,
+    transform 400ms ease,
+    display 400ms allow-discrete;
+}
+@starting-style {
+  .consent:not([hidden]) {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+.consent[hidden] {
+  opacity: 0;
+  transform: translateY(12px);
+  transition-duration: var(--duration-exit);
+}
+
+/* the opening's figures (500 m, 1950 m): the characters come into focus one
+   after the other, as part of the opening's entrance */
+@keyframes digit-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em);
+    filter: blur(6px);
+  }
+}
+.js .fig-char {
+  display: inline-block;
+  animation: digit-in 500ms var(--easing-out) both;
+  animation-delay: calc(350ms + var(--i, 0) * 45ms);
+}
+
+/* photos come into focus as they load, instead of appearing at once
+   (src/scripts/images.ts marks the ones still loading) */
+.js main img {
+  transition:
+    transform 450ms var(--easing-standard),
+    opacity 400ms var(--easing-out),
+    filter 400ms var(--easing-out);
+}
+.js main img.is-loading {
+  opacity: 0;
+  filter: blur(12px);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -106,16 +320,34 @@
     transform: none !important;
     transition: none !important;
   }
-  .js .hero-seq > * {
+  .js .hero-seq > *,
+  .js .fig-char,
+  .faq details[open] .faq__answer,
+  .nav-drawer__panel,
+  .nav-drawer__sub,
+  .lightbox[open] .lightbox__stage,
+  .field.is-shaking,
+  .status-check,
+  .form__status:not([hidden]) {
     animation: none !important;
+  }
+  .js main img.is-loading {
+    filter: none;
+  }
+  /* answers open at once (the rule below does not reach ::details-content) */
+  .faq details::details-content,
+  .nav-drawer__group::details-content {
+    transition: none !important;
   }
   @view-transition {
     navigation: none;
   }
+  /* nothing travels: what used to move now only fades or changes colour */
   *,
   *::before,
   *::after {
-    transition-duration: 0s !important;
+    transition-property: opacity, color, background-color, border-color, visibility !important;
+    transition-duration: 150ms !important;
     scroll-behavior: auto !important;
   }
 }
